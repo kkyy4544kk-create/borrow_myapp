@@ -73,7 +73,96 @@
       background-color: var(--primary-hover);
     }
 
+    .btn-refresh:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
     .btn-refresh:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    /* ฟอร์มเพิ่มรายการยืมใหม่ */
+    .borrow-form {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background-color: #ffffff;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .form-input.input-invalid {
+      border-color: #dc2626;
+    }
+
+    .field-error {
+      color: #dc2626;
+      font-size: 0.8rem;
+      margin-top: 4px;
+      min-height: 1.1em;
+    }
+
+    .btn-submit {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 24px;
+      white-space: nowrap;
+      transition: background-color 0.2s;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-submit:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .btn-submit:disabled {
       background-color: #93c5fd;
       cursor: not-allowed;
     }
@@ -92,7 +181,7 @@
       word-break: break-word;
     }
 
-    #error-panel h3 {
+    #error-panel h2 {
       font-size: 1rem;
       margin-bottom: 4px;
       display: flex;
@@ -119,10 +208,15 @@
       border-radius: 8px;
     }
 
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      table-layout: fixed; /* บังคับสัดส่วนคอลัมน์ไม่ให้ดันจนล้นจอ */
+      table-layout: fixed;
       font-size: 0.9rem;
     }
 
@@ -156,7 +250,7 @@
       background-color: #f8fafc;
     }
 
-    /* กำหนดสัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad */
+    /* สัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad */
     th:nth-child(1), td:nth-child(1) { width: 10%; } /* id */
     th:nth-child(2), td:nth-child(2) { width: 28%; } /* item */
     th:nth-child(3), td:nth-child(3) { width: 24%; } /* borrower */
@@ -190,60 +284,116 @@
       font-size: 0.95rem;
     }
 
-    /* ปรับระยะขอบสำหรับหน้าจอเล็กกว่า iPad */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     @media (max-width: 767px) {
       body { padding: 10px; }
       .container { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .btn-submit { margin-top: 0; width: 100%; }
       table { table-layout: auto; min-width: 560px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <div class="header">
-      <h1>รายการยืม-คืน (ตาราง borrow)</h1>
-      <button id="refresh-btn" class="btn-refresh" onclick="fetchBorrowData()">รีเฟรชข้อมูล</button>
-    </div>
+  <main class="container">
+    <header class="header">
+      <h1 id="page-title">รายการยืม-คืน (ตาราง borrow)</h1>
+      <button id="refresh-btn" type="button" class="btn-refresh" aria-label="รีเฟรชข้อมูลรายการยืม-คืน">
+        รีเฟรชข้อมูล
+      </button>
+    </header>
 
-    <!-- แผงแสดง Error บนหน้าจอ -->
-    <div id="error-panel" role="alert">
-      <h3>⚠️ เกิดข้อผิดพลาดในการโหลดข้อมูล</h3>
+    <!-- ฟอร์มเพิ่มรายการยืมใหม่ -->
+    <form id="borrow-form" class="borrow-form" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="item-input">ของที่ยืม (Item)</label>
+          <input
+            id="item-input"
+            name="item"
+            type="text"
+            class="form-input"
+            placeholder="เช่น โน้ตบุ๊ก, โปรเจกเตอร์"
+            autocomplete="off"
+          >
+          <div id="item-error" class="field-error" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="borrower-input">ผู้ยืม (Borrower)</label>
+          <input
+            id="borrower-input"
+            name="borrower"
+            type="text"
+            class="form-input"
+            placeholder="เช่น สมชาย ใจดี"
+            autocomplete="off"
+          >
+          <div id="borrower-error" class="field-error" role="alert" aria-live="polite"></div>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn-submit">บันทึก</button>
+      </div>
+    </form>
+
+    <!-- แผงแสดง Error บนหน้าจอ (รองรับ Screen Reader) -->
+    <section id="error-panel" role="alert" aria-live="assertive" aria-atomic="true">
+      <h2><span aria-hidden="true">⚠️</span> เกิดข้อผิดพลาดในการโหลดข้อมูล</h2>
       <div id="error-summary">ไม่สามารถเชื่อมต่อกับฐานข้อมูลได้</div>
-      <div id="error-detail"></div>
-    </div>
+      <pre id="error-detail"></pre>
+    </section>
 
-    <!-- ตารางแสดงข้อมูล -->
-    <div class="table-wrapper">
-      <table>
+    <!-- ตารางแสดงข้อมูล (รองรับการเข้าถึงด้วยคีย์บอร์ดและโปรแกรมอ่านหน้าจอ) -->
+    <div class="table-wrapper" role="region" aria-labelledby="page-title" tabindex="0">
+      <table aria-busy="true">
+        <caption class="sr-only">ตารางแสดงรายการยืมและคืนอุปกรณ์ทั้งหมดจากฐานข้อมูล</caption>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>รายการ (Item)</th>
-            <th>ผู้ยืม (Borrower)</th>
-            <th>สถานะ (Status)</th>
-            <th>วันที่สร้าง (Created At)</th>
+            <th scope="col">ID</th>
+            <th scope="col">รายการ (Item)</th>
+            <th scope="col">ผู้ยืม (Borrower)</th>
+            <th scope="col">สถานะ (Status)</th>
+            <th scope="col">วันที่สร้าง (Created At)</th>
           </tr>
         </thead>
-        <tbody id="table-body">
+        <tbody id="table-body" aria-live="polite">
           <tr>
             <td colspan="5" class="state-message">กำลังโหลดข้อมูล...</td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </main>
 
   <script>
     const SUPABASE_REST_URL = 'https://mutdyaqymshdlhhucwhz.supabase.co/rest/v1/';
     const SUPABASE_ANON_KEY = 'sb_publishable_L1-6GdTit80Xt7BB2DDOGg_O_jNFn1-';
     const TABLE_NAME = 'borrow';
 
+    const tableElement = document.querySelector('table');
     const tableBody = document.getElementById('table-body');
     const errorPanel = document.getElementById('error-panel');
     const errorSummary = document.getElementById('error-summary');
     const errorDetail = document.getElementById('error-detail');
     const refreshBtn = document.getElementById('refresh-btn');
+    const borrowForm = document.getElementById('borrow-form');
+    const itemInput = document.getElementById('item-input');
+    const borrowerInput = document.getElementById('borrower-input');
+    const itemError = document.getElementById('item-error');
+    const borrowerError = document.getElementById('borrower-error');
+    const submitBtn = document.getElementById('submit-btn');
 
     function showError(summary, detailObj) {
       errorPanel.style.display = 'block';
@@ -262,6 +412,43 @@
       errorPanel.style.display = 'none';
       errorSummary.textContent = '';
       errorDetail.textContent = '';
+    }
+
+    function clearFieldErrors() {
+      itemError.textContent = '';
+      borrowerError.textContent = '';
+      itemInput.classList.remove('input-invalid');
+      borrowerInput.classList.remove('input-invalid');
+    }
+
+    function validateBorrowForm() {
+      clearFieldErrors();
+      const itemValue = itemInput.value.trim();
+      const borrowerValue = borrowerInput.value.trim();
+      let isValid = true;
+
+      if (!itemValue) {
+        itemError.textContent = 'กรุณากรอกชื่อของที่ยืม';
+        itemInput.classList.add('input-invalid');
+        isValid = false;
+      }
+
+      if (!borrowerValue) {
+        borrowerError.textContent = 'กรุณากรอกชื่อผู้ยืม';
+        borrowerInput.classList.add('input-invalid');
+        isValid = false;
+      }
+
+      if (!isValid) {
+        if (!itemValue) {
+          itemInput.focus();
+        } else if (!borrowerValue) {
+          borrowerInput.focus();
+        }
+        return null;
+      }
+
+      return { item: itemValue, borrower: borrowerValue };
     }
 
     function escapeHTML(str) {
@@ -303,6 +490,7 @@
       hideError();
       refreshBtn.disabled = true;
       refreshBtn.textContent = 'กำลังโหลด...';
+      tableElement.setAttribute('aria-busy', 'true');
       tableBody.innerHTML = '<tr><td colspan="5" class="state-message">กำลังดึงข้อมูลจาก Supabase...</td></tr>';
 
       const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?select=id,item,borrower,status,created_at&order=created_at.desc`;
@@ -334,7 +522,7 @@
         }
 
         if (!Array.isArray(data) || data.length === 0) {
-          tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่พบข้อมูลในตาราง borrow</td></tr>';
+          tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่พบข้อมูลในตาราง borrow (หรือไม่มีสิทธิ์เข้าถึงข้อมูลตามนโยบาย RLS)</td></tr>';
           return;
         }
 
@@ -344,7 +532,7 @@
             <td><strong>${escapeHTML(row.item)}</strong></td>
             <td>${escapeHTML(row.borrower)}</td>
             <td>${getStatusBadge(row.status)}</td>
-            <td>${formatDate(row.created_at)}</td>
+            <td><time datetime="${escapeHTML(row.created_at)}">${formatDate(row.created_at)}</time></td>
           </tr>
         `).join('');
 
@@ -352,8 +540,11 @@
         tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่สามารถแสดงข้อมูลได้</td></tr>';
 
         if (err && err.status) {
+          const hint = (err.status === 401 || err.status === 403)
+            ? ' (ตรวจสอบ API Key หรือสิทธิ์การเข้าถึง RLS Policy ใน Supabase)'
+            : '';
           showError(
-            `HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}`,
+            `HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}${hint}`,
             err.body
           );
         } else {
@@ -363,11 +554,96 @@
           );
         }
       } finally {
+        tableElement.setAttribute('aria-busy', 'false');
         refreshBtn.disabled = false;
         refreshBtn.textContent = 'รีเฟรชข้อมูล';
       }
     }
 
+    async function handleBorrowSubmit(event) {
+      event.preventDefault();
+      hideError();
+
+      const payloadData = validateBorrowForm();
+      if (!payloadData) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังบันทึก...';
+
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            item: payloadData.item,
+            borrower: payloadData.borrower,
+            status: 'ยืมอยู่'
+          })
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch (parseErr) {
+          data = responseText;
+        }
+
+        if (!response.ok) {
+          throw {
+            status: response.status,
+            statusText: response.statusText,
+            body: data
+          };
+        }
+
+        borrowForm.reset();
+        clearFieldErrors();
+        await fetchBorrowData();
+      } catch (err) {
+        if (err && err.status) {
+          const hint = (err.status === 401 || err.status === 403)
+            ? ' (ตรวจสอบ API Key หรือสิทธิ์การเพิ่มข้อมูล INSERT RLS Policy ใน Supabase)'
+            : '';
+          showError(
+            `บันทึกข้อมูลไม่สำเร็จ — HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}${hint}`,
+            err.body
+          );
+        } else {
+          showError(
+            'เกิดข้อผิดพลาดในการบันทึกข้อมูล หรือการเชื่อมต่อเครือข่าย / CORS',
+            err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+          );
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'บันทึก';
+      }
+    }
+
+    itemInput.addEventListener('input', () => {
+      if (itemInput.value.trim()) {
+        itemError.textContent = '';
+        itemInput.classList.remove('input-invalid');
+      }
+    });
+
+    borrowerInput.addEventListener('input', () => {
+      if (borrowerInput.value.trim()) {
+        borrowerError.textContent = '';
+        borrowerInput.classList.remove('input-invalid');
+      }
+    });
+
+    borrowForm.addEventListener('submit', handleBorrowSubmit);
+    refreshBtn.addEventListener('click', fetchBorrowData);
     document.addEventListener('DOMContentLoaded', fetchBorrowData);
   </script>
 
