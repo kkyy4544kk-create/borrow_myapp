@@ -167,6 +167,44 @@
       cursor: not-allowed;
     }
 
+    /* กล่องฟอร์มแก้ไขข้อมูลแถว */
+    .edit-panel {
+      display: none;
+      background-color: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .edit-panel h2 {
+      font-size: 1rem;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cancel {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel:hover {
+      background-color: #cbd5e1;
+    }
+
     /* แผงแสดง Error บนหน้าจอ */
     #error-panel {
       display: none;
@@ -250,12 +288,61 @@
       background-color: #f8fafc;
     }
 
-    /* สัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad */
-    th:nth-child(1), td:nth-child(1) { width: 10%; } /* id */
-    th:nth-child(2), td:nth-child(2) { width: 28%; } /* item */
-    th:nth-child(3), td:nth-child(3) { width: 24%; } /* borrower */
-    th:nth-child(4), td:nth-child(4) { width: 16%; } /* status */
-    th:nth-child(5), td:nth-child(5) { width: 22%; } /* created_at */
+    /* สัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad รวมคอลัมน์ปุ่มจัดการ */
+    th:nth-child(1), td:nth-child(1) { width: 8%; }  /* id */
+    th:nth-child(2), td:nth-child(2) { width: 22%; } /* item */
+    th:nth-child(3), td:nth-child(3) { width: 19%; } /* borrower */
+    th:nth-child(4), td:nth-child(4) { width: 13%; } /* status */
+    th:nth-child(5), td:nth-child(5) { width: 17%; } /* created_at */
+    th:nth-child(6), td:nth-child(6) { width: 21%; } /* actions */
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-action:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-edit {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .btn-edit:hover:not(:disabled) {
+      background-color: #bae6fd;
+    }
+
+    .btn-toggle {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .btn-toggle:hover:not(:disabled) {
+      background-color: #fde68a;
+    }
+
+    .btn-delete {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-delete:hover:not(:disabled) {
+      background-color: #fecaca;
+    }
 
     .badge {
       display: inline-block;
@@ -300,8 +387,8 @@
       body { padding: 10px; }
       .container { padding: 14px; }
       .form-grid { grid-template-columns: 1fr; }
-      .btn-submit { margin-top: 0; width: 100%; }
-      table { table-layout: auto; min-width: 560px; }
+      .btn-submit, .edit-actions { margin-top: 0; width: 100%; }
+      table { table-layout: auto; min-width: 680px; }
     }
   </style>
 </head>
@@ -348,6 +435,30 @@
       </div>
     </form>
 
+    <!-- กล่องฟอร์มแก้ไขข้อมูลแถว -->
+    <section id="edit-panel" class="edit-panel" aria-label="ฟอร์มแก้ไขรายการยืม">
+      <h2>แก้ไขรายการ ID: <span id="edit-id-label"></span></h2>
+      <form id="edit-form" novalidate>
+        <input type="hidden" id="edit-id-input">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="edit-item-input">ของที่ยืม (Item)</label>
+            <input id="edit-item-input" name="edit_item" type="text" class="form-input" autocomplete="off">
+            <div id="edit-item-error" class="field-error" role="alert" aria-live="polite"></div>
+          </div>
+          <div class="form-group">
+            <label for="edit-borrower-input">ผู้ยืม (Borrower)</label>
+            <input id="edit-borrower-input" name="edit_borrower" type="text" class="form-input" autocomplete="off">
+            <div id="edit-borrower-error" class="field-error" role="alert" aria-live="polite"></div>
+          </div>
+          <div class="edit-actions">
+            <button id="save-edit-btn" type="submit" class="btn-submit" style="margin-top: 0;">บันทึกการแก้ไข</button>
+            <button id="cancel-edit-btn" type="button" class="btn-cancel">ยกเลิก</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
     <!-- แผงแสดง Error บนหน้าจอ (รองรับ Screen Reader) -->
     <section id="error-panel" role="alert" aria-live="assertive" aria-atomic="true">
       <h2><span aria-hidden="true">⚠️</span> เกิดข้อผิดพลาดในการโหลดข้อมูล</h2>
@@ -366,11 +477,12 @@
             <th scope="col">ผู้ยืม (Borrower)</th>
             <th scope="col">สถานะ (Status)</th>
             <th scope="col">วันที่สร้าง (Created At)</th>
+            <th scope="col">จัดการ (Actions)</th>
           </tr>
         </thead>
         <tbody id="table-body" aria-live="polite">
           <tr>
-            <td colspan="5" class="state-message">กำลังโหลดข้อมูล...</td>
+            <td colspan="6" class="state-message">กำลังโหลดข้อมูล...</td>
           </tr>
         </tbody>
       </table>
@@ -394,6 +506,19 @@
     const itemError = document.getElementById('item-error');
     const borrowerError = document.getElementById('borrower-error');
     const submitBtn = document.getElementById('submit-btn');
+
+    const editPanel = document.getElementById('edit-panel');
+    const editForm = document.getElementById('edit-form');
+    const editIdLabel = document.getElementById('edit-id-label');
+    const editIdInput = document.getElementById('edit-id-input');
+    const editItemInput = document.getElementById('edit-item-input');
+    const editBorrowerInput = document.getElementById('edit-borrower-input');
+    const editItemError = document.getElementById('edit-item-error');
+    const editBorrowerError = document.getElementById('edit-borrower-error');
+    const saveEditBtn = document.getElementById('save-edit-btn');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
+
+    let currentRows = [];
 
     function showError(summary, detailObj) {
       errorPanel.style.display = 'block';
@@ -419,6 +544,34 @@
       borrowerError.textContent = '';
       itemInput.classList.remove('input-invalid');
       borrowerInput.classList.remove('input-invalid');
+    }
+
+    function clearEditErrors() {
+      editItemError.textContent = '';
+      editBorrowerError.textContent = '';
+      editItemInput.classList.remove('input-invalid');
+      editBorrowerInput.classList.remove('input-invalid');
+    }
+
+    function openEditForm(rowId) {
+      const target = currentRows.find(r => String(r.id) === String(rowId));
+      if (!target) return;
+      clearEditErrors();
+      editIdInput.value = target.id;
+      editIdLabel.textContent = target.id;
+      editItemInput.value = target.item ?? '';
+      editBorrowerInput.value = target.borrower ?? '';
+      editPanel.style.display = 'block';
+      editItemInput.focus();
+    }
+
+    function closeEditForm() {
+      editPanel.style.display = 'none';
+      editIdInput.value = '';
+      editIdLabel.textContent = '';
+      editItemInput.value = '';
+      editBorrowerInput.value = '';
+      clearEditErrors();
     }
 
     function validateBorrowForm() {
@@ -486,12 +639,16 @@
       return `<span class="${badgeClass}">${safeStatus}</span>`;
     }
 
+    function getNextStatus(currentStatus) {
+      return String(currentStatus || '').trim() === 'คืนแล้ว' ? 'ยืมอยู่' : 'คืนแล้ว';
+    }
+
     async function fetchBorrowData() {
       hideError();
       refreshBtn.disabled = true;
       refreshBtn.textContent = 'กำลังโหลด...';
       tableElement.setAttribute('aria-busy', 'true');
-      tableBody.innerHTML = '<tr><td colspan="5" class="state-message">กำลังดึงข้อมูลจาก Supabase...</td></tr>';
+      tableBody.innerHTML = '<tr><td colspan="6" class="state-message">กำลังดึงข้อมูลจาก Supabase...</td></tr>';
 
       const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?select=id,item,borrower,status,created_at&order=created_at.desc`;
 
@@ -522,22 +679,35 @@
         }
 
         if (!Array.isArray(data) || data.length === 0) {
-          tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่พบข้อมูลในตาราง borrow (หรือไม่มีสิทธิ์เข้าถึงข้อมูลตามนโยบาย RLS)</td></tr>';
+          currentRows = [];
+          tableBody.innerHTML = '<tr><td colspan="6" class="state-message">ไม่พบข้อมูลในตาราง borrow (หรือไม่มีสิทธิ์เข้าถึงข้อมูลตามนโยบาย RLS)</td></tr>';
           return;
         }
 
-        tableBody.innerHTML = data.map(row => `
-          <tr>
-            <td>${escapeHTML(row.id)}</td>
-            <td><strong>${escapeHTML(row.item)}</strong></td>
-            <td>${escapeHTML(row.borrower)}</td>
-            <td>${getStatusBadge(row.status)}</td>
-            <td><time datetime="${escapeHTML(row.created_at)}">${formatDate(row.created_at)}</time></td>
-          </tr>
-        `).join('');
+        currentRows = data;
+        tableBody.innerHTML = data.map(row => {
+          const nextStatus = getNextStatus(row.status);
+          const safeId = escapeHTML(row.id);
+          return `
+            <tr>
+              <td>${safeId}</td>
+              <td><strong>${escapeHTML(row.item)}</strong></td>
+              <td>${escapeHTML(row.borrower)}</td>
+              <td>${getStatusBadge(row.status)}</td>
+              <td><time datetime="${escapeHTML(row.created_at)}">${formatDate(row.created_at)}</time></td>
+              <td>
+                <div class="action-group">
+                  <button type="button" class="btn-action btn-edit" data-action="edit" data-id="${safeId}">แก้ไข</button>
+                  <button type="button" class="btn-action btn-toggle" data-action="toggle-status" data-id="${safeId}" data-next-status="${escapeHTML(nextStatus)}">เปลี่ยนเป็น${escapeHTML(nextStatus)}</button>
+                  <button type="button" class="btn-action btn-delete" data-action="delete" data-id="${safeId}">ลบ</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
 
       } catch (err) {
-        tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่สามารถแสดงข้อมูลได้</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="6" class="state-message">ไม่สามารถแสดงข้อมูลได้</td></tr>';
 
         if (err && err.status) {
           const hint = (err.status === 401 || err.status === 403)
@@ -627,6 +797,173 @@
         submitBtn.textContent = 'บันทึก';
       }
     }
+
+    async function handleEditSubmit(event) {
+      event.preventDefault();
+      hideError();
+      clearEditErrors();
+
+      const id = editIdInput.value;
+      const itemVal = editItemInput.value.trim();
+      const borrowerVal = editBorrowerInput.value.trim();
+      let isValid = true;
+
+      if (!itemVal) {
+        editItemError.textContent = 'กรุณากรอกชื่อของที่ยืม';
+        editItemInput.classList.add('input-invalid');
+        isValid = false;
+      }
+      if (!borrowerVal) {
+        editBorrowerError.textContent = 'กรุณากรอกชื่อผู้ยืม';
+        editBorrowerInput.classList.add('input-invalid');
+        isValid = false;
+      }
+      if (!isValid) return;
+
+      saveEditBtn.disabled = true;
+      saveEditBtn.textContent = 'กำลังบันทึก...';
+
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            item: itemVal,
+            borrower: borrowerVal
+          })
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch (parseErr) {
+          data = responseText;
+        }
+
+        if (!response.ok) {
+          throw { status: response.status, statusText: response.statusText, body: data };
+        }
+
+        closeEditForm();
+        await fetchBorrowData();
+      } catch (err) {
+        if (err && err.status) {
+          showError(`แก้ไขข้อมูลไม่สำเร็จ — HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}`, err.body);
+        } else {
+          showError('เกิดข้อผิดพลาดในการแก้ไขข้อมูล', err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+        }
+      } finally {
+        saveEditBtn.disabled = false;
+        saveEditBtn.textContent = 'บันทึกการแก้ไข';
+      }
+    }
+
+    async function handleToggleStatus(id, nextStatus) {
+      hideError();
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({ status: nextStatus })
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch (parseErr) {
+          data = responseText;
+        }
+
+        if (!response.ok) {
+          throw { status: response.status, statusText: response.statusText, body: data };
+        }
+
+        await fetchBorrowData();
+      } catch (err) {
+        if (err && err.status) {
+          showError(`เปลี่ยนสถานะไม่สำเร็จ — HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}`, err.body);
+        } else {
+          showError('เกิดข้อผิดพลาดในการเปลี่ยนสถานะ', err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+        }
+      }
+    }
+
+    async function handleDeleteRow(id) {
+      const confirmed = window.confirm(`ยืนยันการลบรายการ ID: ${id} ใช่หรือไม่?`);
+      if (!confirmed) return;
+
+      hideError();
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'DELETE',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch (parseErr) {
+          data = responseText;
+        }
+
+        if (!response.ok) {
+          throw { status: response.status, statusText: response.statusText, body: data };
+        }
+
+        if (String(editIdInput.value) === String(id)) {
+          closeEditForm();
+        }
+        await fetchBorrowData();
+      } catch (err) {
+        if (err && err.status) {
+          showError(`ลบข้อมูลไม่สำเร็จ — HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}`, err.body);
+        } else {
+          showError('เกิดข้อผิดพลาดในการลบข้อมูล', err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+        }
+      }
+    }
+
+    tableBody.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+
+      if (action === 'edit') {
+        openEditForm(id);
+      } else if (action === 'toggle-status') {
+        const nextStatus = btn.getAttribute('data-next-status');
+        handleToggleStatus(id, nextStatus);
+      } else if (action === 'delete') {
+        handleDeleteRow(id);
+      }
+    });
+
+    editForm.addEventListener('submit', handleEditSubmit);
+    cancelEditBtn.addEventListener('click', closeEditForm);
 
     itemInput.addEventListener('input', () => {
       if (itemInput.value.trim()) {
