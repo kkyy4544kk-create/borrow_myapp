@@ -83,6 +83,90 @@
       cursor: not-allowed;
     }
 
+    /* ฟอร์มเพิ่มรายการยืมใหม่ */
+    .borrow-form {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background-color: #ffffff;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .form-input.input-invalid {
+      border-color: #dc2626;
+    }
+
+    .field-error {
+      color: #dc2626;
+      font-size: 0.8rem;
+      margin-top: 4px;
+      min-height: 1.1em;
+    }
+
+    .btn-submit {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 24px;
+      white-space: nowrap;
+      transition: background-color 0.2s;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-submit:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .btn-submit:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+
     /* แผงแสดง Error บนหน้าจอ */
     #error-panel {
       display: none;
@@ -215,6 +299,8 @@
     @media (max-width: 767px) {
       body { padding: 10px; }
       .container { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .btn-submit { margin-top: 0; width: 100%; }
       table { table-layout: auto; min-width: 560px; }
     }
   </style>
@@ -228,6 +314,39 @@
         รีเฟรชข้อมูล
       </button>
     </header>
+
+    <!-- ฟอร์มเพิ่มรายการยืมใหม่ -->
+    <form id="borrow-form" class="borrow-form" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="item-input">ของที่ยืม (Item)</label>
+          <input
+            id="item-input"
+            name="item"
+            type="text"
+            class="form-input"
+            placeholder="เช่น โน้ตบุ๊ก, โปรเจกเตอร์"
+            autocomplete="off"
+          >
+          <div id="item-error" class="field-error" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="borrower-input">ผู้ยืม (Borrower)</label>
+          <input
+            id="borrower-input"
+            name="borrower"
+            type="text"
+            class="form-input"
+            placeholder="เช่น สมชาย ใจดี"
+            autocomplete="off"
+          >
+          <div id="borrower-error" class="field-error" role="alert" aria-live="polite"></div>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn-submit">บันทึก</button>
+      </div>
+    </form>
 
     <!-- แผงแสดง Error บนหน้าจอ (รองรับ Screen Reader) -->
     <section id="error-panel" role="alert" aria-live="assertive" aria-atomic="true">
@@ -269,6 +388,12 @@
     const errorSummary = document.getElementById('error-summary');
     const errorDetail = document.getElementById('error-detail');
     const refreshBtn = document.getElementById('refresh-btn');
+    const borrowForm = document.getElementById('borrow-form');
+    const itemInput = document.getElementById('item-input');
+    const borrowerInput = document.getElementById('borrower-input');
+    const itemError = document.getElementById('item-error');
+    const borrowerError = document.getElementById('borrower-error');
+    const submitBtn = document.getElementById('submit-btn');
 
     function showError(summary, detailObj) {
       errorPanel.style.display = 'block';
@@ -287,6 +412,43 @@
       errorPanel.style.display = 'none';
       errorSummary.textContent = '';
       errorDetail.textContent = '';
+    }
+
+    function clearFieldErrors() {
+      itemError.textContent = '';
+      borrowerError.textContent = '';
+      itemInput.classList.remove('input-invalid');
+      borrowerInput.classList.remove('input-invalid');
+    }
+
+    function validateBorrowForm() {
+      clearFieldErrors();
+      const itemValue = itemInput.value.trim();
+      const borrowerValue = borrowerInput.value.trim();
+      let isValid = true;
+
+      if (!itemValue) {
+        itemError.textContent = 'กรุณากรอกชื่อของที่ยืม';
+        itemInput.classList.add('input-invalid');
+        isValid = false;
+      }
+
+      if (!borrowerValue) {
+        borrowerError.textContent = 'กรุณากรอกชื่อผู้ยืม';
+        borrowerInput.classList.add('input-invalid');
+        isValid = false;
+      }
+
+      if (!isValid) {
+        if (!itemValue) {
+          itemInput.focus();
+        } else if (!borrowerValue) {
+          borrowerInput.focus();
+        }
+        return null;
+      }
+
+      return { item: itemValue, borrower: borrowerValue };
     }
 
     function escapeHTML(str) {
@@ -398,6 +560,89 @@
       }
     }
 
+    async function handleBorrowSubmit(event) {
+      event.preventDefault();
+      hideError();
+
+      const payloadData = validateBorrowForm();
+      if (!payloadData) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังบันทึก...';
+
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            item: payloadData.item,
+            borrower: payloadData.borrower,
+            status: 'ยืมอยู่'
+          })
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch (parseErr) {
+          data = responseText;
+        }
+
+        if (!response.ok) {
+          throw {
+            status: response.status,
+            statusText: response.statusText,
+            body: data
+          };
+        }
+
+        borrowForm.reset();
+        clearFieldErrors();
+        await fetchBorrowData();
+      } catch (err) {
+        if (err && err.status) {
+          const hint = (err.status === 401 || err.status === 403)
+            ? ' (ตรวจสอบ API Key หรือสิทธิ์การเพิ่มข้อมูล INSERT RLS Policy ใน Supabase)'
+            : '';
+          showError(
+            `บันทึกข้อมูลไม่สำเร็จ — HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}${hint}`,
+            err.body
+          );
+        } else {
+          showError(
+            'เกิดข้อผิดพลาดในการบันทึกข้อมูล หรือการเชื่อมต่อเครือข่าย / CORS',
+            err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+          );
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'บันทึก';
+      }
+    }
+
+    itemInput.addEventListener('input', () => {
+      if (itemInput.value.trim()) {
+        itemError.textContent = '';
+        itemInput.classList.remove('input-invalid');
+      }
+    });
+
+    borrowerInput.addEventListener('input', () => {
+      if (borrowerInput.value.trim()) {
+        borrowerError.textContent = '';
+        borrowerInput.classList.remove('input-invalid');
+      }
+    });
+
+    borrowForm.addEventListener('submit', handleBorrowSubmit);
     refreshBtn.addEventListener('click', fetchBorrowData);
     document.addEventListener('DOMContentLoaded', fetchBorrowData);
   </script>
