@@ -3,16 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>รายการยืม-คืนอุปกรณ์ (Borrow List)</title>
+<title>ยืมอุปกรณ์กีฬา - รายการยืม-คืนอุปกรณ์ (Borrow List)</title>
 <style>
 :root {
---bg-color: #f4f7f9;
+--bg-color: #eaf5ec;
 --card-bg: #ffffff;
---primary: #2563eb;
---primary-hover: #1d4ed8;
---text-main: #1e293b;
---text-muted: #64748b;
---border-color: #e2e8f0;
+--header-bg: #14532d;
+--header-text: #ffffff;
+--primary: #15803d;
+--primary-hover: #166534;
+--primary-text: #ffffff;
+--secondary: #ea580c;
+--secondary-hover: #c2410c;
+--secondary-text: #ffffff;
+--surface-soft: #f2fbf4;
+--text-main: #0f2417;
+--text-muted: #3b5946;
+--border-color: #bbf7d0;
+--border-input: #86efac;
 --error-bg: #fef2f2;
 --error-border: #f87171;
 --error-text: #991b1b;
@@ -38,7 +46,8 @@ width: 100%;
 margin: 0 auto;
 background: var(--card-bg);
 border-radius: 12px;
-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+border: 1px solid var(--border-color);
+box-shadow: 0 4px 10px -2px rgba(20, 83, 45, 0.08), 0 2px 4px -2px rgba(20, 83, 45, 0.05);
 padding: 20px;
 }
 
@@ -48,19 +57,39 @@ justify-content: space-between;
 align-items: center;
 flex-wrap: wrap;
 gap: 12px;
+background-color: var(--header-bg);
+color: var(--header-text);
+padding: 12px 18px;
+border-radius: 10px;
 margin-bottom: 16px;
+}
+
+.brand-group {
+display: flex;
+align-items: center;
+gap: 12px;
+}
+
+.brand-logo {
+max-height: 64px;
+height: auto;
+width: auto;
+object-fit: contain;
+border-radius: 6px;
+background-color: #ffffff;
+padding: 2px;
 }
 
 h1 {
 font-size: 1.35rem;
 font-weight: 700;
-color: var(--text-main);
+color: var(--header-text);
 }
 
 .btn-refresh {
 background-color: var(--primary);
-color: #ffffff;
-border: none;
+color: var(--primary-text);
+border: 1px solid rgba(255, 255, 255, 0.25);
 padding: 8px 16px;
 border-radius: 8px;
 font-size: 0.9rem;
@@ -74,12 +103,13 @@ background-color: var(--primary-hover);
 }
 
 .btn-refresh:focus-visible {
-outline: 3px solid #93c5fd;
+outline: 3px solid #fdba74;
 outline-offset: 2px;
 }
 
 .btn-refresh:disabled {
-background-color: #93c5fd;
+background-color: #4ade80;
+color: #052e16;
 cursor: not-allowed;
 }
 
@@ -92,24 +122,28 @@ margin-bottom: 14px;
 }
 
 .tab-btn {
-background: transparent;
-border: none;
+background: var(--surface-soft);
+border: 1px solid transparent;
 border-bottom: 3px solid transparent;
+border-radius: 8px 8px 0 0;
 margin-bottom: -2px;
 padding: 10px 16px;
 font-size: 0.92rem;
 font-weight: 600;
 color: var(--text-muted);
 cursor: pointer;
-transition: color 0.2s, border-color 0.2s;
+transition: color 0.2s, border-color 0.2s, background-color 0.2s;
 }
 
 .tab-btn:hover {
 color: var(--text-main);
+background-color: #dcfce7;
 }
 
 .tab-btn.active {
-color: var(--primary);
+color: var(--header-bg);
+background-color: var(--card-bg);
+border-color: var(--border-color);
 border-bottom-color: var(--primary);
 }
 
@@ -123,7 +157,7 @@ display: block;
 
 /* ฟอร์มเพิ่ม/แก้ไขรายการยืม */
 .borrow-form {
-background-color: #f8fafc;
+background-color: var(--surface-soft);
 border: 1px solid var(--border-color);
 border-radius: 10px;
 padding: 14px 16px;
@@ -160,7 +194,7 @@ margin-bottom: 4px;
 .form-input {
 width: 100%;
 padding: 9px 12px;
-border: 1px solid #cbd5e1;
+border: 1px solid var(--border-input);
 border-radius: 8px;
 font-size: 0.92rem;
 color: var(--text-main);
@@ -170,7 +204,7 @@ background-color: #ffffff;
 .form-input:focus {
 outline: none;
 border-color: var(--primary);
-box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.18);
 }
 
 .form-input.input-invalid {
@@ -192,7 +226,7 @@ margin-top: 24px;
 
 .btn-submit {
 background-color: var(--primary);
-color: #ffffff;
+color: var(--primary-text);
 border: none;
 padding: 9px 18px;
 border-radius: 8px;
@@ -208,18 +242,19 @@ background-color: var(--primary-hover);
 }
 
 .btn-submit:focus-visible {
-outline: 3px solid #93c5fd;
+outline: 3px solid #86efac;
 outline-offset: 2px;
 }
 
 .btn-submit:disabled {
-background-color: #93c5fd;
+background-color: #86efac;
+color: #052e16;
 cursor: not-allowed;
 }
 
 .btn-cancel {
-background-color: #e2e8f0;
-color: #334155;
+background-color: var(--secondary);
+color: var(--secondary-text);
 border: none;
 padding: 9px 14px;
 border-radius: 8px;
@@ -231,7 +266,12 @@ transition: background-color 0.2s;
 }
 
 .btn-cancel:hover {
-background-color: #cbd5e1;
+background-color: var(--secondary-hover);
+}
+
+.btn-cancel:focus-visible {
+outline: 3px solid #fdba74;
+outline-offset: 2px;
 }
 
 .search-meta {
@@ -306,7 +346,7 @@ font-size: 0.9rem;
 }
 
 thead {
-background-color: #f8fafc;
+background-color: var(--surface-soft);
 border-bottom: 2px solid var(--border-color);
 }
 
@@ -332,7 +372,7 @@ border-bottom: none;
 }
 
 tbody tr:hover {
-background-color: #f8fafc;
+background-color: var(--surface-soft);
 }
 
 /* สัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad */
@@ -350,17 +390,17 @@ border-radius: 9999px;
 font-size: 0.78rem;
 font-weight: 600;
 background-color: #e2e8f0;
-color: #334155;
+color: #1e293b;
 }
 
 .badge-borrowed {
-background-color: #fef3c7;
-color: #92400e;
+background-color: #ffedd5;
+color: #9a3412;
 }
 
 .badge-returned {
 background-color: #dcfce7;
-color: #166534;
+color: #14532d;
 }
 
 .action-group {
@@ -385,26 +425,26 @@ cursor: not-allowed;
 }
 
 .btn-edit {
-background-color: #e0e7ff;
-color: #1d4ed8;
+background-color: var(--primary);
+color: var(--primary-text);
 }
 
 .btn-edit:hover {
-background-color: #c7d2fe;
+background-color: var(--primary-hover);
 }
 
 .btn-status {
-background-color: #fef3c7;
-color: #92400e;
+background-color: var(--secondary);
+color: var(--secondary-text);
 }
 
 .btn-status:hover {
-background-color: #fde68a;
+background-color: var(--secondary-hover);
 }
 
 .btn-delete {
 background-color: #fee2e2;
-color: #b91c1c;
+color: #991b1b;
 }
 
 .btn-delete:hover {
@@ -448,7 +488,10 @@ table { table-layout: auto; min-width: 680px; }
 
 <main class="container">
 <header class="header">
-<h1 id="page-title">รายการยืม-คืน (ตาราง borrow)</h1>
+<div class="brand-group">
+<img id="brand-logo" src="logo.png" alt="โลโก้ยืมอุปกรณ์กีฬา" class="brand-logo" onerror="this.style.display='none';">
+<h1 id="page-title">ยืมอุปกรณ์กีฬา</h1>
+</div>
 <button id="refresh-btn" type="button" class="btn-refresh" aria-label="รีเฟรชข้อมูลรายการยืม-คืน">
 รีเฟรชข้อมูล
 </button>
@@ -475,7 +518,7 @@ id="item-input"
 name="item"
 type="text"
 class="form-input"
-placeholder="เช่น โน้ตบุ๊ก, โปรเจกเตอร์"
+placeholder="เช่น ลูกฟุตบอล, ลูกแบดมินตัน"
 autocomplete="off"
 >
 <div id="item-error" class="field-error" role="alert" aria-live="polite"></div>
