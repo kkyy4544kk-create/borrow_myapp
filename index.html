@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบรายการยืมอุปกรณ์ (Borrow List)</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายการยืม-คืนอุปกรณ์ (Borrow List)</title>
   <style>
     :root {
       --bg-color: #f4f7f9;
       --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
       --text-main: #1e293b;
       --text-muted: #64748b;
       --border-color: #e2e8f0;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
       --error-bg: #fef2f2;
       --error-border: #f87171;
       --error-text: #991b1b;
@@ -33,36 +33,38 @@
     }
 
     .container {
-      max-width: 1024px;
+      max-width: 100%;
+      width: 100%;
       margin: 0 auto;
       background: var(--card-bg);
       border-radius: 12px;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
       padding: 20px;
     }
 
     .header {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 16px;
     }
 
-    .header h1 {
+    h1 {
       font-size: 1.35rem;
       font-weight: 700;
+      color: var(--text-main);
     }
 
     .btn-refresh {
       background-color: var(--primary);
       color: #ffffff;
       border: none;
-      border-radius: 8px;
       padding: 8px 16px;
-      font-size: 0.95rem;
-      font-weight: 500;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
       cursor: pointer;
       transition: background-color 0.2s;
     }
@@ -77,10 +79,11 @@
     }
 
     /* แผงแสดง Error บนหน้าจอ */
-    .error-panel {
+    #error-panel {
       display: none;
       background-color: var(--error-bg);
       border: 1px solid var(--error-border);
+      border-left: 5px solid #dc2626;
       color: var(--error-text);
       padding: 14px 16px;
       border-radius: 8px;
@@ -89,23 +92,25 @@
       word-break: break-word;
     }
 
-    .error-panel strong {
-      display: block;
-      margin-bottom: 4px;
+    #error-panel h3 {
       font-size: 1rem;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .error-panel pre {
-      margin-top: 8px;
+    #error-detail {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.6);
       padding: 8px;
-      background: rgba(255, 255, 255, 0.7);
-      border-radius: 6px;
-      font-size: 0.8rem;
+      border-radius: 4px;
+      margin-top: 8px;
       white-space: pre-wrap;
-      overflow-x: auto;
     }
 
-    /* ครอบตารางเพื่อป้องกันการล้นจอ iPad */
+    /* ควบคุมตารางไม่ให้ล้นจอ iPad (768px - 1024px) */
     .table-wrapper {
       width: 100%;
       overflow-x: auto;
@@ -117,8 +122,8 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      text-align: left;
-      font-size: 0.92rem;
+      table-layout: fixed; /* บังคับสัดส่วนคอลัมน์ไม่ให้ดันจนล้นจอ */
+      font-size: 0.9rem;
     }
 
     thead {
@@ -127,15 +132,20 @@
     }
 
     th, td {
-      padding: 12px 14px;
+      padding: 12px 10px;
+      text-align: left;
       border-bottom: 1px solid var(--border-color);
-      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      vertical-align: top;
     }
 
     th {
       font-weight: 600;
       color: var(--text-muted);
-      white-space: nowrap;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     tbody tr:last-child td {
@@ -143,39 +153,21 @@
     }
 
     tbody tr:hover {
-      background-color: #f1f5f9;
+      background-color: #f8fafc;
     }
 
-    /* จัดการการตัดคำไม่ให้ตารางกว้างเกินหน้าจอ iPad */
-    .col-id {
-      width: 70px;
-      white-space: nowrap;
-      font-weight: 600;
-    }
+    /* กำหนดสัดส่วนความกว้างคอลัมน์ให้พอดีกับหน้าจอ iPad */
+    th:nth-child(1), td:nth-child(1) { width: 10%; } /* id */
+    th:nth-child(2), td:nth-child(2) { width: 28%; } /* item */
+    th:nth-child(3), td:nth-child(3) { width: 24%; } /* borrower */
+    th:nth-child(4), td:nth-child(4) { width: 16%; } /* status */
+    th:nth-child(5), td:nth-child(5) { width: 22%; } /* created_at */
 
-    .col-equip, .col-borrower {
-      word-break: break-word;
-      min-width: 120px;
-    }
-
-    .col-status {
-      white-space: nowrap;
-      width: 120px;
-    }
-
-    .col-date {
-      white-space: nowrap;
-      width: 165px;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-    }
-
-    /* ป้ายสถานะ */
     .badge {
       display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 0.78rem;
       font-weight: 600;
       background-color: #e2e8f0;
       color: #334155;
@@ -183,32 +175,26 @@
 
     .badge-borrowed {
       background-color: #fef3c7;
-      color: #b45309;
+      color: #92400e;
     }
 
     .badge-returned {
       background-color: #dcfce7;
-      color: #15803d;
+      color: #166534;
     }
 
     .state-message {
       text-align: center;
       padding: 32px 16px;
       color: var(--text-muted);
+      font-size: 0.95rem;
     }
 
-    /* ปรับแต่งเพิ่มเติมสำหรับหน้าจอ iPad แนวตั้ง/แนวนอน */
-    @media (max-width: 834px) {
-      body {
-        padding: 10px;
-      }
-      .container {
-        padding: 14px;
-      }
-      th, td {
-        padding: 10px 10px;
-        font-size: 0.88rem;
-      }
+    /* ปรับระยะขอบสำหรับหน้าจอเล็กกว่า iPad */
+    @media (max-width: 767px) {
+      body { padding: 10px; }
+      .container { padding: 14px; }
+      table { table-layout: auto; min-width: 560px; }
     }
   </style>
 </head>
@@ -216,15 +202,15 @@
 
   <div class="container">
     <div class="header">
-      <h1>รายการยืม-คืนอุปกรณ์</h1>
-      <button id="refreshBtn" class="btn-refresh" onclick="fetchBorrowList()">รีเฟรชข้อมูล</button>
+      <h1>รายการยืม-คืน (ตาราง borrow)</h1>
+      <button id="refresh-btn" class="btn-refresh" onclick="fetchBorrowData()">รีเฟรชข้อมูล</button>
     </div>
 
-    <!-- แผงแสดง Error -->
-    <div id="errorPanel" class="error-panel" role="alert">
-      <strong>เกิดข้อผิดพลาดในการดึงข้อมูล</strong>
-      <div id="errorMessage"></div>
-      <pre id="errorDetails"></pre>
+    <!-- แผงแสดง Error บนหน้าจอ -->
+    <div id="error-panel" role="alert">
+      <h3>⚠️ เกิดข้อผิดพลาดในการโหลดข้อมูล</h3>
+      <div id="error-summary">ไม่สามารถเชื่อมต่อกับฐานข้อมูลได้</div>
+      <div id="error-detail"></div>
     </div>
 
     <!-- ตารางแสดงข้อมูล -->
@@ -232,14 +218,14 @@
       <table>
         <thead>
           <tr>
-            <th class="col-id">ID</th>
-            <th class="col-equip">ชื่ออุปกรณ์</th>
-            <th class="col-borrower">ผู้ยืม</th>
-            <th class="col-status">สถานะ</th>
-            <th class="col-date">วันที่สร้างรายการ</th>
+            <th>ID</th>
+            <th>รายการ (Item)</th>
+            <th>ผู้ยืม (Borrower)</th>
+            <th>สถานะ (Status)</th>
+            <th>วันที่สร้าง (Created At)</th>
           </tr>
         </thead>
-        <tbody id="tableBody">
+        <tbody id="table-body">
           <tr>
             <td colspan="5" class="state-message">กำลังโหลดข้อมูล...</td>
           </tr>
@@ -249,33 +235,33 @@
   </div>
 
   <script>
-    const SUPABASE_REST_URL = 'https://hakvezanxqsielqtrhdy.supabase.co/rest/v1/';
-    const SUPABASE_KEY = 'sb_publishable_CPZxWA7Aoiig2C0Nq8dVMA_b7dkfCs3';
+    const SUPABASE_REST_URL = 'https://mutdyaqymshdlhhucwhz.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_L1-6GdTit80Xt7BB2DDOGg_O_jNFn1-';
     const TABLE_NAME = 'borrow';
 
-    const tableBody = document.getElementById('tableBody');
-    const errorPanel = document.getElementById('errorPanel');
-    const errorMessage = document.getElementById('errorMessage');
-    const errorDetails = document.getElementById('errorDetails');
-    const refreshBtn = document.getElementById('refreshBtn');
+    const tableBody = document.getElementById('table-body');
+    const errorPanel = document.getElementById('error-panel');
+    const errorSummary = document.getElementById('error-summary');
+    const errorDetail = document.getElementById('error-detail');
+    const refreshBtn = document.getElementById('refresh-btn');
 
-    function showError(titleMsg, rawDetail) {
+    function showError(summary, detailObj) {
       errorPanel.style.display = 'block';
-      errorMessage.textContent = titleMsg;
-      if (rawDetail) {
-        errorDetails.style.display = 'block';
-        errorDetails.textContent = typeof rawDetail === 'object'
-          ? JSON.stringify(rawDetail, null, 2)
-          : String(rawDetail);
+      errorSummary.textContent = summary;
+      if (detailObj) {
+        errorDetail.style.display = 'block';
+        errorDetail.textContent = typeof detailObj === 'string'
+          ? detailObj
+          : JSON.stringify(detailObj, null, 2);
       } else {
-        errorDetails.style.display = 'none';
+        errorDetail.style.display = 'none';
       }
     }
 
     function hideError() {
       errorPanel.style.display = 'none';
-      errorMessage.textContent = '';
-      errorDetails.textContent = '';
+      errorSummary.textContent = '';
+      errorDetail.textContent = '';
     }
 
     function escapeHTML(str) {
@@ -285,10 +271,10 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/'/g, '&#39;');
     }
 
-    function formatDateTime(isoString) {
+    function formatDate(isoString) {
       if (!isoString) return '-';
       const date = new Date(isoString);
       if (isNaN(date.getTime())) return escapeHTML(isoString);
@@ -302,31 +288,32 @@
     }
 
     function getStatusBadge(status) {
-      if (!status) return '<span class="badge">-</span>';
-      const normalized = String(status).trim().toLowerCase();
+      const safeStatus = escapeHTML(status);
+      const lower = String(status || '').toLowerCase();
       let badgeClass = 'badge';
-      if (normalized.includes('borrow') || normalized.includes('ยืม') || normalized === 'pending') {
+      if (lower.includes('borrow') || lower.includes('ยืม') || lower === 'active') {
         badgeClass += ' badge-borrowed';
-      } else if (normalized.includes('return') || normalized.includes('คืน') || normalized === 'completed') {
+      } else if (lower.includes('return') || lower.includes('คืน') || lower === 'completed') {
         badgeClass += ' badge-returned';
       }
-      return `<span class="${badgeClass}">${escapeHTML(status)}</span>`;
+      return `<span class="${badgeClass}">${safeStatus}</span>`;
     }
 
-    async function fetchBorrowList() {
+    async function fetchBorrowData() {
       hideError();
       refreshBtn.disabled = true;
-      tableBody.innerHTML = '<tr><td colspan="5" class="state-message">กำลังโหลดข้อมูล...</td></tr>';
+      refreshBtn.textContent = 'กำลังโหลด...';
+      tableBody.innerHTML = '<tr><td colspan="5" class="state-message">กำลังดึงข้อมูลจาก Supabase...</td></tr>';
 
-      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?select=id,equipment_name,borrower,status,created_at&order=created_at.desc`;
+      const endpoint = `${SUPABASE_REST_URL}${TABLE_NAME}?select=id,item,borrower,status,created_at&order=created_at.desc`;
 
       try {
         const response = await fetch(endpoint, {
           method: 'GET',
           headers: {
-            'apikey': SUPABASE_KEY,
-            'Authorization': `Bearer ${SUPABASE_KEY}`,
-            'Accept': 'application/json'
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json'
           }
         });
 
@@ -347,42 +334,42 @@
         }
 
         if (!Array.isArray(data) || data.length === 0) {
-          tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่พบรายการข้อมูลในตาราง</td></tr>';
+          tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่พบข้อมูลในตาราง borrow</td></tr>';
           return;
         }
 
-        const rowsHTML = data.map(row => `
+        tableBody.innerHTML = data.map(row => `
           <tr>
-            <td class="col-id">${escapeHTML(row.id)}</td>
-            <td class="col-equip">${escapeHTML(row.equipment_name)}</td>
-            <td class="col-borrower">${escapeHTML(row.borrower)}</td>
-            <td class="col-status">${getStatusBadge(row.status)}</td>
-            <td class="col-date">${formatDateTime(row.created_at)}</td>
+            <td>${escapeHTML(row.id)}</td>
+            <td><strong>${escapeHTML(row.item)}</strong></td>
+            <td>${escapeHTML(row.borrower)}</td>
+            <td>${getStatusBadge(row.status)}</td>
+            <td>${formatDate(row.created_at)}</td>
           </tr>
         `).join('');
 
-        tableBody.innerHTML = rowsHTML;
-
       } catch (err) {
         tableBody.innerHTML = '<tr><td colspan="5" class="state-message">ไม่สามารถแสดงข้อมูลได้</td></tr>';
+
         if (err && err.status) {
           showError(
-            `HTTP ${err.status} (${err.statusText || 'Error'}) - ตรวจสอบสิทธิ์ RLS (Row Level Security) หรือ API Key`,
+            `HTTP Error ${err.status}: ${err.statusText || 'Request Failed'}`,
             err.body
           );
         } else {
           showError(
-            'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ (Network Error หรือ CORS)',
-            err.message || err
+            'เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย หรือ CORS / URL ไม่ถูกต้อง',
+            err instanceof Error ? `${err.name}: ${err.message}` : String(err)
           );
         }
       } finally {
         refreshBtn.disabled = false;
+        refreshBtn.textContent = 'รีเฟรชข้อมูล';
       }
     }
 
-    // ดึงข้อมูลทันทีเมื่อเปิดหน้าเว็บ
-    document.addEventListener('DOMContentLoaded', fetchBorrowList);
+    document.addEventListener('DOMContentLoaded', fetchBorrowData);
   </script>
+
 </body>
 </html>
